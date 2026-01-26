@@ -11,16 +11,16 @@ export default function Footer() {
           initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true, margin: '-50px' }}
-          transition={{ duration: 0.6 }}
+          transition={{ duration: 0.8, ease: [0.16, 1, 0.3, 1] }}
           className="text-center"
         >
-          <p className="text-gray-500 text-sm mb-2">
+          <p className="text-sm mb-2 text-gray-500">
             {profile.footer.builtWith}
           </p>
-          <p className="text-gray-600 text-sm">
-            <span className="text-primary-400">{'<'}/</span>
+          <p className="text-sm text-gray-600">
+            <span className="text-purple-400">{'<'}/</span>
             <span className="text-gray-500">{' with care '}</span>
-            <span className="text-primary-400">{'>'}</span>
+            <span className="text-purple-400">{'>'}</span>
           </p>
         </motion.div>
       </div>

@@ -38,7 +38,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en" className={`${inter.variable} ${jetbrainsMono.variable} ${quicksand.variable}`}>
-      <body className="font-sans antialiased">
+      <body className="font-sans antialiased night">
         {children}
       </body>
     </html>

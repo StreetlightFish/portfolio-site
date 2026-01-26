@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useEffect } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import { profile } from '@/data/profile'
 
 const icons = {
@@ -33,15 +33,51 @@ const icons = {
 
 export default function StickyNav() {
   const [scrolled, setScrolled] = useState(false)
+  const [showName, setShowName] = useState(false)
+  const [activeSection, setActiveSection] = useState('')
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   useEffect(() => {
     const handleScroll = () => {
       setScrolled(window.scrollY > 100)
+      setShowName(window.scrollY > 300)
+
+      // Determine active section
+      const sections = ['about', 'experience', 'projects', 'mentoring']
+      const scrollPosition = window.scrollY + 150
+
+      // Check if at bottom of page - if so, highlight mentoring
+      const isAtBottom = (window.innerHeight + window.scrollY) >= (document.body.scrollHeight - 100)
+      if (isAtBottom) {
+        setActiveSection('mentoring')
+        return
+      }
+
+      for (const section of sections) {
+        const element = document.getElementById(section)
+        if (element) {
+          const { offsetTop, offsetHeight } = element
+          if (scrollPosition >= offsetTop && scrollPosition < offsetTop + offsetHeight) {
+            setActiveSection(section)
+            break
+          }
+        }
+      }
     }
 
     window.addEventListener('scroll', handleScroll)
+    handleScroll() // Initial check
     return () => window.removeEventListener('scroll', handleScroll)
   }, [])
+
+  const handleNavClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
+    e.preventDefault()
+    const element = document.querySelector(href)
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth' })
+      setMobileMenuOpen(false)
+    }
+  }
 
   const socialLinks = [
     { name: 'GitHub', url: profile.social.github, icon: icons.github },
@@ -49,33 +85,156 @@ export default function StickyNav() {
     { name: 'Email', url: profile.social.email, icon: icons.email },
   ]
 
+  const navLinks = [
+    { name: 'About', href: '#about' },
+    { name: 'Experience', href: '#experience' },
+    { name: 'Projects', href: '#projects' },
+    { name: 'Mentoring', href: '#mentoring' },
+  ]
+
   return (
-    <motion.nav
-      initial={{ opacity: 0, y: -20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, delay: 0.5 }}
-      className="fixed top-0 right-0 z-50 p-4 md:p-6"
-    >
-      <div className="flex items-center gap-3">
-        {socialLinks.map((link) => (
-          <motion.a
-            key={link.name}
-            href={link.url}
-            target="_blank"
-            rel="noopener noreferrer"
-            animate={{
-              width: scrolled ? 36 : 44,
-              height: scrolled ? 36 : 44,
-              padding: scrolled ? 8 : 10,
-            }}
-            transition={{ duration: 0.3, ease: 'easeOut' }}
-            className="glass rounded-xl text-gray-400 hover:text-primary-400 hover:border-primary-400/50 transition-colors duration-200"
-            title={link.name}
+    <>
+      <motion.nav
+        initial={{ opacity: 0, y: -20, filter: 'blur(10px)' }}
+        animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+        transition={{ duration: 0.8, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+        className="fixed top-0 left-0 right-0 z-50"
+      >
+        <div className="flex items-center justify-between p-4 md:p-6">
+          {/* Left side - Name + Navigation */}
+          <motion.div
+            className="flex items-center gap-4"
+            layout
+            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
           >
-            {link.icon}
-          </motion.a>
-        ))}
-      </div>
-    </motion.nav>
+            {/* Sticky name that appears on scroll */}
+            <AnimatePresence mode="popLayout">
+              {showName && (
+                <motion.a
+                  href="#"
+                  onClick={(e) => {
+                    e.preventDefault()
+                    window.scrollTo({ top: 0, behavior: 'smooth' })
+                  }}
+                  initial={{ opacity: 0, scale: 0.8, filter: 'blur(10px)' }}
+                  animate={{ opacity: 1, scale: 1, filter: 'blur(0px)' }}
+                  exit={{ opacity: 0, scale: 0.8, filter: 'blur(10px)' }}
+                  transition={{
+                    duration: 0.4,
+                    ease: [0.16, 1, 0.3, 1],
+                  }}
+                  className="text-xl md:text-2xl font-bold select-none whitespace-nowrap origin-left"
+                  style={{
+                    background: 'linear-gradient(135deg, #d4d4d8 0%, #a1a1aa 50%, #9ca3af 100%)',
+                    WebkitBackgroundClip: 'text',
+                    WebkitTextFillColor: 'transparent',
+                    backgroundClip: 'text',
+                    willChange: 'transform, opacity, filter',
+                  }}
+                  whileHover={{ scale: 1.05 }}
+                  whileTap={{ scale: 0.98 }}
+                >
+                  {profile.name}
+                </motion.a>
+              )}
+            </AnimatePresence>
+
+            {/* Desktop - Navigation links */}
+            <motion.div
+              className="hidden md:flex items-center gap-1 glass-night rounded-full px-4 py-2"
+              layout
+              transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
+            >
+              {navLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  onClick={(e) => handleNavClick(e, link.href)}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-all duration-200 ${
+                    activeSection === link.href.substring(1)
+                      ? 'bg-purple-500/20 text-purple-400'
+                      : 'text-gray-400 hover:text-purple-400'
+                  }`}
+                >
+                  {link.name}
+                </a>
+              ))}
+            </motion.div>
+          </motion.div>
+
+          {/* Right side - Social links + Mobile hamburger */}
+          <div className="flex items-center gap-3">
+            {socialLinks.map((link) => (
+              <motion.a
+                key={link.name}
+                href={link.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                animate={{
+                  width: scrolled ? 36 : 44,
+                  height: scrolled ? 36 : 44,
+                  padding: scrolled ? 8 : 10,
+                }}
+                transition={{
+                  duration: 0.4,
+                  ease: [0.16, 1, 0.3, 1],
+                }}
+                whileHover={{ scale: 1.08 }}
+                whileTap={{ scale: 0.95 }}
+                className="glass-night text-gray-400 hover:text-purple-400 hover:border-purple-400/50 rounded-xl"
+                title={link.name}
+              >
+                {link.icon}
+              </motion.a>
+            ))}
+
+            {/* Mobile menu button */}
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="md:hidden glass-night p-3 rounded-xl text-gray-400 hover:text-purple-400 transition-colors"
+              aria-label="Toggle menu"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                {mobileMenuOpen ? (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+                ) : (
+                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
+                )}
+              </svg>
+            </button>
+          </div>
+        </div>
+      </motion.nav>
+
+      {/* Mobile menu */}
+      <AnimatePresence>
+        {mobileMenuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: -10, scale: 0.95 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -10, scale: 0.95 }}
+            transition={{ duration: 0.25, ease: [0.16, 1, 0.3, 1] }}
+            className="fixed top-20 right-4 z-40 md:hidden origin-top-right"
+          >
+            <div className="glass-night rounded-2xl p-2 min-w-[200px]">
+              {navLinks.map((link) => (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  onClick={(e) => handleNavClick(e, link.href)}
+                  className={`block px-4 py-3 rounded-lg text-sm font-medium transition-all duration-200 ${
+                    activeSection === link.href.substring(1)
+                      ? 'bg-purple-500/20 text-purple-400'
+                      : 'text-gray-400 hover:text-purple-400 hover:bg-purple-500/10'
+                  }`}
+                >
+                  {link.name}
+                </a>
+              ))}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </>
   )
 }
